@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BudgetTrack — Kişisel Finans & Bütçe Analiz Paneli</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #1e293b;
+      --border: #273449;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #10b981;
+      --primary-hover: #059669;
+      --accent: #6366f1;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
+    .auth-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+    }
+    .brand-title { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; }
+    .brand-sub { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 20px 0 18px; background: #0b1120; padding: 4px; border-radius: 10px; }
+    .tab-btn { background: transparent; color: var(--muted); padding: 8px; border-radius: 7px; font-weight: 600; cursor: pointer; border: none; }
+    .tab-btn.active { background: var(--card-2); color: #fff; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; }
+    input, select {
+      width: 100%;
+      background: #0b1120;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--primary); }
+    .field { margin-bottom: 13px; }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: opacity 0.15s, background 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #052e16; }
+    .btn-primary:hover { background: var(--primary-hover); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-accent:hover { background: #4f46e5; }
+    .btn-ghost { background: var(--card-2); color: var(--text); }
+    .btn-ghost:hover { background: #334155; }
+    .btn-danger { background: rgba(239,68,68,0.16); color: #fca5a5; }
+    .btn-danger:hover { background: rgba(239,68,68,0.3); }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+    .w-full { width: 100%; }
+    .demo-box {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+    }
+    .demo-box p { font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; }
+    .msg { margin-top: 12px; padding: 9px 12px; border-radius: 8px; font-size: 0.85rem; display: none; }
+    .msg.err { display: block; background: rgba(239,68,68,0.15); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+    .msg.ok { display: block; background: rgba(16,185,129,0.15); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35); }
+
+    /* Dashboard */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .month-input { width: auto; padding: 7px 10px; font-size: 0.86rem; }
+    .alerts-wrap { margin-bottom: 18px; display: flex; flex-direction: column; gap: 8px; }
+    .alert-banner {
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+    .alert-exceeded { background: rgba(239,68,68,0.16); border: 1px solid rgba(239,68,68,0.4); color: #fecaca; }
+    .alert-warning { background: rgba(245,158,11,0.16); border: 1px solid rgba(245,158,11,0.4); color: #fde68a; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+    }
+    .kpi-label { color: var(--muted); font-size: 0.8rem; margin-bottom: 6px; }
+    .kpi-val { font-size: 1.55rem; font-weight: 800; }
+    .val-inc { color: #34d399; }
+    .val-exp { color: #f87171; }
+    .val-net { color: #818cf8; }
+    .two-col { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; margin-bottom: 20px; }
+    @media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
+    .section-title { font-size: 1.02rem; font-weight: 700; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .donut-wrap { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+    .legend { flex: 1; min-width: 170px; display: flex; flex-direction: column; gap: 7px; }
+    .legend-item { display: flex; justify-content: space-between; font-size: 0.84rem; align-items: center; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 7px; }
+    .bar-item { margin-bottom: 12px; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 4px; }
+    .bar-track { height: 9px; background: #0b1120; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s; }
+    .fill-Normal { background: #10b981; }
+    .fill-Warning { background: #f59e0b; }
+    .fill-Exceeded { background: #ef4444; }
+    .inline-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; align-items: end; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .pill-Income { background: rgba(16,185,129,0.16); color: #6ee7b7; }
+    .pill-Expense { background: rgba(239,68,68,0.16); color: #fca5a5; }
+    .empty { text-align: center; color: var(--muted); padding: 24px 0; }
+  </style>
+</head>
+<body>
+
+  <!-- GİRİŞ / KAYIT EKRANI -->
+  <div id="authScreen" class="auth-wrap">
+    <div class="auth-card">
+      <div class="brand-title">BudgetTrack</div>
+      <div class="brand-sub">Kişisel Finans, Bütçe Uyarıları &amp; Harcama Analizi · C# .NET 10 + JWT</div>
+
+      <div class="tabs">
+        <button id="tabLogin" class="tab-btn active" onclick="switchAuthMode('login')">Giriş Yap</button>
+        <button id="tabRegister" class="tab-btn" onclick="switchAuthMode('register')">Kayıt Ol</button>
+      </div>
+
+      <form id="authForm">
+        <div id="nameGroup" class="field" style="display:none;">
+          <label for="authName">Ad Soyad</label>
+          <input id="authName" type="text" placeholder="Örn. Gürkan Yılmaz" />
+        </div>
+        <div class="field">
+          <label for="authEmail">E-posta</label>
+          <input id="authEmail" type="email" required placeholder="ornek@email.com" />
+        </div>
+        <div class="field">
+          <label for="authPass">Şifre</label>
+          <input id="authPass" type="password" required minlength="6" placeholder="En az 6 karakter" />
+        </div>
+        <button type="submit" id="authSubmitBtn" class="btn-primary w-full">Giriş Yap</button>
+      </form>
+
+      <div id="authMsg" class="msg"></div>
+
+      <div class="demo-box">
+        <p>Hızlı incelemek ister misin? Hazır verilerle dolu demo hesabı dene:</p>
+        <button class="btn-accent w-full" onclick="loginDemo()">Tek Tıkla Demo Hesapla Giriş Yap</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANA PANEL -->
+  <div id="appScreen" class="container" style="display:none;">
+    <header>
+      <div>
+        <div class="brand-title">BudgetTrack Paneli</div>
+        <div class="brand-sub" id="userBadge">Hoş geldin!</div>
+      </div>
+      <div class="header-actions">
+        <input id="monthPicker" class="month-input" type="month" onchange="refreshDashboard()" />
+        <button class="btn-accent btn-sm" onclick="exportCsv()">CSV (Excel) İndir</button>
+        <button class="btn-ghost btn-sm" onclick="logout()">Çıkış</button>
+      </div>
+    </header>
+
+    <div id="alertsWrap" class="alerts-wrap"></div>
+
+    <section class="kpi-grid">
+      <div class="card"><div class="kpi-label">Aylık Toplam Gelir</div><div class="kpi-val val-inc" id="kpiIncome">0 ₺</div></div>
+      <div class="card"><div class="kpi-label">Aylık Toplam Gider</div><div class="kpi-val val-exp" id="kpiExpense">0 ₺</div></div>
+      <div class="card"><div class="kpi-label">Net Bakiye</div><div class="kpi-val val-net" id="kpiNet">0 ₺</div></div>
+      <div class="card"><div class="kpi-label">Tasarruf Oranı</div><div class="kpi-val" id="kpiSavings">0%</div></div>
+    </section>
+
+    <div class="two-col">
+      <!-- Pasta Grafik -->
+      <section class="card">
+        <div class="section-title">Kategori Bazlı Harcama Dağılımı</div>
+        <div class="donut-wrap">
+          <svg id="donutSvg" width="170" height="170" viewBox="0 0 42 42"></svg>
+          <div id="donutLegend" class="legend"></div>
+        </div>
+      </section>
+
+      <!-- Bütçe Limitleri -->
+      <section class="card">
+        <div class="section-title">Aylık Bütçe Limitleri &amp; Uyarılar</div>
+        <div id="budgetBars"></div>
+        <form id="budgetForm" class="inline-form" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+          <div>
+            <label>Kategori</label>
+            <select id="bCategory">
+              <option>Market</option><option>Kira &amp; Fatura</option><option>Yeme-İçme</option>
+              <option>Ulaşım</option><option>Eğitim</option><option>Abonelik</option><option>Diğer</option>
+            </select>
+          </div>
+          <div>
+            <label>Aylık Limit (₺)</label>
+            <input id="bLimit" type="number" min="1" step="50" required placeholder="5000" />
+          </div>
+          <button type="submit" class="btn-primary">Limit Kaydet</button>
+        </form>
+      </section>
+    </div>
+
+    <!-- Yeni İşlem Formu -->
+    <section class="card" style="margin-bottom:20px;">
+      <div class="section-title">Yeni Gelir / Gider Ekle</div>
+      <form id="txForm" class="inline-form">
+        <div>
+          <label>Tür</label>
+          <select id="txType">
+            <option value="Expense">Gider</option>
+            <option value="Income">Gelir</option>
+          </select>
+        </div>
+        <div>
+          <label>Kategori</label>
+          <select id="txCategory">
+            <option>Market</option><option>Kira &amp; Fatura</option><option>Yeme-İçme</option>
+            <option>Ulaşım</option><option>Eğitim</option><option>Abonelik</option>
+            <option>Burs / Maaş</option><option>Freelance</option><option>Diğer</option>
+          </select>
+        </div>
+        <div>
+          <label>Açıklama</label>
+          <input id="txDesc" type="text" required placeholder="Örn. Haftalık market" />
+        </div>
+        <div>
+          <label>Tutar (₺)</label>
+          <input id="txAmount" type="number" min="1" step="0.01" required placeholder="450" />
+        </div>
+        <div>
+          <label>Tarih</label>
+          <input id="txDate" type="date" required />
+        </div>
+        <button type="submit" class="btn-primary">Kaydet</button>
+      </form>
+      <div id="txMsg" class="msg"></div>
+    </section>
+
+    <!-- İşlem Listesi -->
+    <section class="card">
+      <div class="section-title">
+        <span>İşlem Geçmişi</span>
+        <select id="filterType" class="month-input" onchange="loadTransactions()">
+          <option value="">Tümü</option>
+          <option value="Income">Sadece Gelirler</option>
+          <option value="Expense">Sadece Giderler</option>
+        </select>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>Tarih</th><th>Tür</th><th>Kategori</th><th>Açıklama</th><th>Tutar</th><th></th></tr>
+          </thead>
+          <tbody id="txTable"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899', '#8b5cf6'];
+    let authMode = 'login';
+    let token = localStorage.getItem('bt_token') || '';
+    let currentUser = JSON.parse(localStorage.getItem('bt_user') || 'null');
+
+    const now = new Date();
+    const defaultMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    document.getElementById('monthPicker').value = defaultMonth;
+    document.getElementById('txDate').value = now.toISOString().slice(0, 10);
+
+    function fmtMoney(val) {
+      return Number(val || 0).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' ₺';
+    }
+
+    function switchAuthMode(mode) {
+      authMode = mode;
+      document.getElementById('tabLogin').classList.toggle('active', mode === 'login');
+      document.getElementById('tabRegister').classList.toggle('active', mode === 'register');
+      document.getElementById('nameGroup').style.display = mode === 'register' ? 'block' : 'none';
+      document.getElementById('authSubmitBtn').textContent = mode === 'register' ? 'Hesap Oluştur' : 'Giriş Yap';
+      document.getElementById('authMsg').className = 'msg';
+    }
+
+    function showAuthMsg(text, isErr) {
+      const el = document.getElementById('authMsg');
+      el.textContent = text;
+      el.className = 'msg ' + (isErr ? 'err' : 'ok');
+    }
+
+    async function handleAuth(url, payload) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showAuthMsg(data.error || 'İşlem başarısız.', true);
+        return;
+      }
+      token = data.token;
+      currentUser = { fullName: data.fullName, email: data.email };
+      localStorage.setItem('bt_token', token);
+      localStorage.setItem('bt_user', JSON.stringify(currentUser));
+      enterApp();
+    }
+
+    document.getElementById('authForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = document.getElementById('authEmail').value;
+      const password = document.getElementById('authPass').value;
+      if (authMode === 'register') {
+        const fullName = document.getElementById('authName').value;
+        handleAuth('/api/auth/register', { fullName, email, password });
+      } else {
+        handleAuth('/api/auth/login', { email, password });
+      }
+    });
+
+    function loginDemo() {
+      handleAuth('/api/auth/login', { email: 'demo@budgettrack.app', password: 'Demo1234!' });
+    }
+
+    function logout() {
+      token = '';
+      currentUser = null;
+      localStorage.removeItem('bt_token');
+      localStorage.removeItem('bt_user');
+      document.getElementById('appScreen').style.display = 'none';
+      document.getElementById('authScreen').style.display = 'flex';
+    }
+
+    async function authFetch(url, opts = {}) {
+      opts.headers = Object.assign({}, opts.headers, { 'Authorization': 'Bearer ' + token });
+      const res = await fetch(url, opts);
+      if (res.status === 401) { logout(); return null; }
+      return res;
+    }
+
+    function enterApp() {
+      document.getElementById('authScreen').style.display = 'none';
+      document.getElementById('appScreen').style.display = 'block';
+      document.getElementById('userBadge').textContent = `${currentUser.fullName} (${currentUser.email})`;
+      refreshDashboard();
+    }
+
+    function renderDonut(categories) {
+      const svg = document.getElementById('donutSvg');
+      const legend = document.getElementById('donutLegend');
+      const expenses = categories.filter(c => c.spent > 0);
+      const total = expenses.reduce((s, c) => s + c.spent, 0);
+
+      if (total === 0) {
+        svg.innerHTML = '<circle cx="21" cy="21" r="15.9155" fill="transparent" stroke="#1e293b" stroke-width="5"></circle>';
+        legend.innerHTML = '<div style="color:#94a3b8; font-size:0.85rem;">Bu ay henüz gider kaydı yok.</div>';
+        return;
+      }
+
+      let offset = 25;
+      let circles = '<circle cx="21" cy="21" r="15.9155" fill="transparent" stroke="#1e293b" stroke-width="5"></circle>';
+      legend.innerHTML = '';
+
+      expenses.forEach((c, idx) => {
+        const pct = (c.spent / total) * 100;
+        const color = COLORS[idx % COLORS.length];
+        circles += `<circle cx="21" cy="21" r="15.9155" fill="transparent" stroke="${color}" stroke-width="5" stroke-dasharray="${pct} ${100 - pct}" stroke-dashoffset="${offset}"></circle>`;
+        offset -= pct;
+        legend.innerHTML += `
+          <div class="legend-item">
+            <span><span class="dot" style="background:${color}"></span>${c.category}</span>
+            <strong>${fmtMoney(c.spent)} (%${Math.round(pct)})</strong>
+          </div>`;
+      });
+
+      circles += `<text x="21" y="22.5" text-anchor="middle" fill="#f1f5f9" font-size="4.3" font-weight="700">${Math.round(total).toLocaleString('tr-TR')} ₺</text>`;
+      svg.innerHTML = circles;
+    }
+
+    async function loadSummary() {
+      const month = document.getElementById('monthPicker').value;
+      const res = await authFetch(`/api/summary?month=${month}`);
+      if (!res || !res.ok) return;
+      const s = await res.json();
+
+      document.getElementById('kpiIncome').textContent = fmtMoney(s.totalIncome);
+      document.getElementById('kpiExpense').textContent = fmtMoney(s.totalExpense);
+      document.getElementById('kpiNet').textContent = fmtMoney(s.netBalance);
+      document.getElementById('kpiSavings').textContent = s.savingsRatePercent + '%';
+
+      // Uyarılar
+      const alertsEl = document.getElementById('alertsWrap');
+      alertsEl.innerHTML = s.alerts.map(a =>
+        `<div class="alert-banner ${a.startsWith('Bütçe Aşımı') ? 'alert-exceeded' : 'alert-warning'}">${a}</div>`
+      ).join('');
+
+      renderDonut(s.categoryBreakdown);
+
+      // Bütçe çubukları
+      const withBudget = s.categoryBreakdown.filter(c => c.budgetLimit !== null);
+      const barsEl = document.getElementById('budgetBars');
+      if (withBudget.length === 0) {
+        barsEl.innerHTML = '<div style="color:#94a3b8; font-size:0.85rem;">Henüz bütçe limiti tanımlanmadı. Aşağıdan ekleyebilirsin.</div>';
+      } else {
+        barsEl.innerHTML = withBudget.map(c => {
+          const width = Math.min(c.usagePercent || 0, 100);
+          return `
+            <div class="bar-item">
+              <div class="bar-head">
+                <span><strong>${c.category}</strong></span>
+                <span>${fmtMoney(c.spent)} / ${fmtMoney(c.budgetLimit)} (<strong>%${Math.round(c.usagePercent)}</strong>)</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill fill-${c.status}" style="width:${width}%"></div></div>
+            </div>`;
+        }).join('');
+      }
+    }
+
+    async function loadTransactions() {
+      const month = document.getElementById('monthPicker').value;
+      const type = document.getElementById('filterType').value;
+      const query = new URLSearchParams({ month });
+      if (type) query.set('type', type);
+
+      const res = await authFetch(`/api/transactions?${query.toString()}`);
+      if (!res || !res.ok) return;
+      const items = await res.json();
+      const tbody = document.getElementById('txTable');
+
+      if (items.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty">Bu dönem için kayıt bulunamadı.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = items.map(t => `
+        <tr>
+          <td>${t.date}</td>
+          <td><span class="pill pill-${t.type}">${t.type === 'Income' ? 'Gelir' : 'Gider'}</span></td>
+          <td>${t.category}</td>
+          <td>${t.description}</td>
+          <td><strong>${t.type === 'Income' ? '+' : '-'}${fmtMoney(t.amount)}</strong></td>
+          <td><button class="btn-danger btn-sm" onclick="deleteTx('${t.id}')">Sil</button></td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('txForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        type: document.getElementById('txType').value,
+        category: document.getElementById('txCategory').value,
+        description: document.getElementById('txDesc').value,
+        amount: parseFloat(document.getElementById('txAmount').value),
+        date: document.getElementById('txDate').value
+      };
+      const res = await authFetch('/api/transactions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res) return;
+      const msgEl = document.getElementById('txMsg');
+      if (!res.ok) {
+        const err = await res.json();
+        msgEl.textContent = err.error || 'Hata oluştu.';
+        msgEl.className = 'msg err';
+        return;
+      }
+      msgEl.textContent = 'İşlem başarıyla kaydedildi!';
+      msgEl.className = 'msg ok';
+      document.getElementById('txDesc').value = '';
+      document.getElementById('txAmount').value = '';
+      refreshDashboard();
+    });
+
+    document.getElementById('budgetForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        category: document.getElementById('bCategory').value,
+        monthKey: document.getElementById('monthPicker').value,
+        monthlyLimit: parseFloat(document.getElementById('bLimit').value)
+      };
+      const res = await authFetch('/api/budgets', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res && res.ok) {
+        document.getElementById('bLimit').value = '';
+        refreshDashboard();
+      }
+    });
+
+    async function deleteTx(id) {
+      const res = await authFetch(`/api/transactions/${id}`, { method: 'DELETE' });
+      if (res && res.ok) refreshDashboard();
+    }
+
+    async function exportCsv() {
+      const month = document.getElementById('monthPicker').value;
+      const res = await authFetch(`/api/export/csv?month=${month}`);
+      if (!res || !res.ok) return;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `budgettrack-${month}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function refreshDashboard() {
+      await Promise.all([loadSummary(), loadTransactions()]);
+    }
+
+    if (token && currentUser) {
+      enterApp();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: budgettrack-app
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
